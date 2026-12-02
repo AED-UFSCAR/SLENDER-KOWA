@@ -10,7 +10,9 @@ public class ColetorDePaginas : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D colisao)
     {
-        if (!colisao.CompareTag("Pagina")) return;
+        // O jogador tem duas colisões (pés e corpo), então a mesma página pode chegar
+        // aqui duas vezes no mesmo passo da física: a segunda já encontra o collider desligado
+        if (!colisao.enabled || !colisao.CompareTag("Pagina")) return;
 
         // Acessa o script da página coletada para descobrir qual é o seu número
         DadosDaPagina dados = colisao.GetComponent<DadosDaPagina>();
@@ -26,6 +28,7 @@ public class ColetorDePaginas : MonoBehaviour
         // Desliga o collider na hora: o Destroy só acontece no fim do frame,
         // e sem isso a mesma página poderia ser empilhada duas vezes.
         colisao.enabled = false;
+        Sons.Pagina();
         Destroy(colisao.gameObject);
     }
 }

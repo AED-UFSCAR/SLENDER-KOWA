@@ -46,11 +46,11 @@ public class EfeitoTensao : MonoBehaviour
 
     void Start()
     {
-        PlayerController pc = FindFirstObjectByType<PlayerController>();
+        PlayerController pc = FindAnyObjectByType<PlayerController>();
         if (pc != null) jogador = pc.transform;
         if (kowa == null)
         {
-            Kowa k = FindFirstObjectByType<Kowa>();
+            Kowa k = FindAnyObjectByType<Kowa>();
             if (k != null) kowa = k.transform;
         }
 

@@ -60,7 +60,7 @@ public static class ArvoreHabilidades
     {
         Raiz = new NoHabilidade("raiz", "Sobrevivente", "Início da árvore", 0) { desbloqueado = true };
 
-        // ----- Trilha da velocidade -----
+        // Trilha da velocidade
         NoHabilidade passos = Raiz.AdicionarFilho(Buff("passos", "Passos Leves", "+5% velocidade", v: 0.05f));
         NoHabilidade folego = passos.AdicionarFilho(Buff("folego", "Fôlego", "+5% velocidade", v: 0.05f));
         NoHabilidade passada = folego.AdicionarFilho(Buff("passada", "Passada Longa", "+7% velocidade", v: 0.07f));
@@ -69,7 +69,7 @@ public static class ArvoreHabilidades
         NoHabilidade dash = passada.AdicionarFilho(Especial("dash", "DASH", "[Shift] Avanço rápido\nRecarga: 4s", DASH));
         dash.DefinirPaiAlternativo(adrenalina);
 
-        // ----- Trilha da intensidade da lanterna -----
+        // Trilha da intensidade da lanterna
         NoHabilidade alcalinas = Raiz.AdicionarFilho(Buff("alcalinas", "Pilhas Alcalinas", "+6% brilho, +15% bateria", i: 0.06f));
         alcalinas.bonusBateria = 0.15f;
         NoHabilidade led = alcalinas.AdicionarFilho(Buff("led", "Lâmpada LED", "+8% brilho", i: 0.08f));
@@ -77,7 +77,7 @@ public static class ArvoreHabilidades
         refletor.AdicionarFilho(Buff("foco", "Foco Concentrado", "+7% brilho", i: 0.07f));
         refletor.AdicionarFilho(Especial("flash", "FLASH", "[Q] Atordoa o Kowa\nRecarga: 10s", ATORDOAR));
 
-        // ----- Trilha do raio da lanterna -----
+        // Trilha do raio da lanterna
         NoHabilidade lenteAmpla = Raiz.AdicionarFilho(Buff("lenteampla", "Lente Ampla", "+6% alcance", r: 0.06f));
         NoHabilidade lenteLimpa = lenteAmpla.AdicionarFilho(Buff("lentelimpa", "Lente Limpa", "+7% alcance", r: 0.07f));
         NoHabilidade abertura = lenteLimpa.AdicionarFilho(Buff("abertura", "Abertura", "+8% abertura", a: 0.08f));
@@ -103,8 +103,7 @@ public static class ArvoreHabilidades
         return new NoHabilidade(id, nome, desc, 2) { habilidadeEspecial = habilidade };
     }
 
-    // ---------- Operações da árvore ----------
-
+    // Operações da árvore
     // Busca em profundidade (recursiva) por id
     public static NoHabilidade Buscar(string id)
     {
@@ -221,8 +220,7 @@ public static class ArvoreHabilidades
         foreach (NoHabilidade filho in no.filhos) SomarBonus(filho, ref s, ref gastos);
     }
 
-    // ---------- Salvar / carregar ----------
-
+    // Salvar / carregar
     static void Salvar()
     {
         List<string> ids = new List<string>();

@@ -14,6 +14,9 @@ public class HudPilha : MonoBehaviour
     public Color corSlotCheio = new Color(0.85f, 0.82f, 0.70f, 0.85f);
     public Color corTopo = new Color(1f, 0.85f, 0.25f, 1f);
 
+    // Acesso para outros scripts mostrarem avisos (ex: o Pilar)
+    public static HudPilha Instancia { get; private set; }
+
     private ColetorDePaginas coletor;
     private GameObject canvasGO;
     private Image[] fundos;
@@ -56,15 +59,20 @@ public class HudPilha : MonoBehaviour
 
     private static void AoCarregarCena(UnityEngine.SceneManagement.Scene cena, UnityEngine.SceneManagement.LoadSceneMode modo)
     {
-        if (FindFirstObjectByType<HudPilha>() != null) return;
-        if (FindFirstObjectByType<ColetorDePaginas>() == null) return;
+        if (FindAnyObjectByType<HudPilha>() != null) return;
+        if (FindAnyObjectByType<ColetorDePaginas>() == null) return;
 
         new GameObject("HUD Pilha").AddComponent<HudPilha>();
     }
 
+    private void Awake()
+    {
+        Instancia = this;
+    }
+
     private void Start()
     {
-        coletor = FindFirstObjectByType<ColetorDePaginas>();
+        coletor = FindAnyObjectByType<ColetorDePaginas>();
         MontarInterface();
         Atualizar(true);
     }
@@ -138,11 +146,16 @@ public class HudPilha : MonoBehaviour
             : $"Entregue a página {pilha.Peek()} no Pilar {pilha.Peek()} [E]";
     }
 
-    // ---------- Animações ----------
-
+    // Animações
     float PosicaoYDoSlot(int i)
     {
         return 38f + i * (tamanhoSlot.y + espacamento);
+    }
+
+    // Mostra um aviso no mesmo lugar do PUSH/POP (aparece na build, ao contrário do Debug.Log)
+    public static void Aviso(string texto, Color cor)
+    {
+        if (Instancia != null && Instancia.textoOperacao != null) Instancia.MostrarOperacao(texto, cor);
     }
 
     void MostrarOperacao(string texto, Color cor)

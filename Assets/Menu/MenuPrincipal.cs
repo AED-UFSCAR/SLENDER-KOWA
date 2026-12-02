@@ -56,8 +56,8 @@ public class MenuPrincipal : MonoBehaviour
 
     private static void AoCarregarCena(UnityEngine.SceneManagement.Scene cena, UnityEngine.SceneManagement.LoadSceneMode modo)
     {
-        if (FindFirstObjectByType<MenuPrincipal>() != null) return;
-        if (FindFirstObjectByType<PlayerController>() == null) return;
+        if (FindAnyObjectByType<MenuPrincipal>() != null) return;
+        if (FindAnyObjectByType<PlayerController>() == null) return;
 
         new GameObject("Menu Principal").AddComponent<MenuPrincipal>();
     }
@@ -71,8 +71,7 @@ public class MenuPrincipal : MonoBehaviour
         AbrirMenu();
     }
 
-    // ---------- Pausar / liberar o jogo ----------
-
+    // Pausar / liberar o jogo
     // Desliga todos os scripts do projeto que estão na cena (jogador, lanterna,
     // spawner, pilares, câmera, HUD...). Scripts desligados não rodam Start/Update.
     void PausarJogo()
@@ -80,9 +79,10 @@ public class MenuPrincipal : MonoBehaviour
         Time.timeScale = 0f; // também congela a física
         System.Reflection.Assembly nossoCodigo = typeof(MenuPrincipal).Assembly;
 
-        foreach (MonoBehaviour mb in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+        foreach (MonoBehaviour mb in FindObjectsByType<MonoBehaviour>())
         {
             if (mb == this || !mb.enabled) continue;
+            if (mb.transform.IsChildOf(transform)) continue; // animações do próprio menu continuam rodando
             if (mb.GetType().Assembly != nossoCodigo) continue;
 
             mb.enabled = false;
@@ -100,8 +100,7 @@ public class MenuPrincipal : MonoBehaviour
         Time.timeScale = 1f;
     }
 
-    // ---------- Fim de jogo (vitória / derrota) ----------
-
+    // Fim de jogo (vitória / derrota)
     public void MostrarFimDeJogo(bool vitoria, string mensagem)
     {
         if (fimMostrado) return;
@@ -110,7 +109,7 @@ public class MenuPrincipal : MonoBehaviour
         MenuAberto = true; // esconde o HUD
         PausarJogo();
 
-        tituloFim.Texto = vitoria ? "VOCÊ VENCEU!" : "VOCÊ FOI PEGO";
+        tituloFim.Texto = vitoria ? "VOCE VENCEU!" : "VOCE FOI PEGO"; // sem acento: a fonte do título não tem
         tituloFim.Cor = vitoria ? new Color(0.5f, 1f, 0.6f, 1f) : new Color(1f, 0.35f, 0.35f, 1f);
         mensagemFim.Texto = mensagem + $"\n\n<size=24>Pontos disponíveis na árvore: {ArvoreHabilidades.PontosDisponiveis}</size>";
 
@@ -127,8 +126,7 @@ public class MenuPrincipal : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
-    // ---------- Ações dos botões ----------
-
+    // Ações dos botões
     void AbrirMenu()
     {
         MenuAberto = true;
@@ -179,8 +177,7 @@ public class MenuPrincipal : MonoBehaviour
         DestacarCaminho(no);
     }
 
-    // ---------- Visualização das operações da árvore ----------
-
+    // Visualização das operações da árvore
     // Sobe do nó até a raiz seguindo os pais e devolve o caminho raiz -> nó.
     // Num nó com dois caminhos, usa o pai alternativo se só ele estiver ativo.
     List<NoHabilidade> CaminhoDaRaizAte(NoHabilidade no)
@@ -289,8 +286,7 @@ public class MenuPrincipal : MonoBehaviour
         textoDetalhe.Texto = $"<b>{no.nome}</b>  ({no.custo} pt)   {no.descricao.Replace("\n", "  ·  ")}   {req}";
     }
 
-    // ---------- Atualização visual da árvore ----------
-
+    // Atualização visual da árvore
     void AtualizarArvore()
     {
         foreach (KeyValuePair<NoHabilidade, Image> par in fundoDosNos)
@@ -329,12 +325,11 @@ public class MenuPrincipal : MonoBehaviour
             $"Bateria {s.multDuracaoBateria * 100f:0}%";
     }
 
-    // ---------- Montagem da interface ----------
-
+    // Montagem da interface
     void GarantirEventSystem()
     {
         // Sem EventSystem os botões não recebem clique
-        if (FindFirstObjectByType<EventSystem>() != null) return;
+        if (FindAnyObjectByType<EventSystem>() != null) return;
         GameObject es = new GameObject("EventSystem");
         es.AddComponent<EventSystem>();
         es.AddComponent<StandaloneInputModule>();
@@ -345,33 +340,43 @@ public class MenuPrincipal : MonoBehaviour
         Canvas canvas = UIFabrica.CriarCanvas("Canvas Menu", transform, 200, new Vector2(1600f, 900f));
         TextoUI t;
 
-        // ----- Painel principal -----
+        // Painel principal
         painelPrincipal = CriarPainelTelaCheia("Painel Principal", canvas.transform);
 
-        t = UIFabrica.CriarTexto("Titulo", painelPrincipal.transform, "SLENDER KOWA", 96);
+        // Título com uma sombra vermelha atrás, que treme junto
         Font fonteTitulo = UIFabrica.FonteTitulo();
+        TextoUI sombra = UIFabrica.CriarTexto("Titulo Sombra", painelPrincipal.transform, "SLENDER KOWA", 110);
+        if (fonteTitulo != null) sombra.DefinirFonte(fonteTitulo); else sombra.Negrito = true;
+        sombra.Cor = new Color(0.6f, 0.05f, 0.05f, 0.6f);
+        UIFabrica.Posicionar(sombra.rectTransform, new Vector2(5f, 245f), new Vector2(1300f, 140f));
+
+        t = UIFabrica.CriarTexto("Titulo", painelPrincipal.transform, "SLENDER KOWA", 110);
         if (fonteTitulo != null) t.DefinirFonte(fonteTitulo); else t.Negrito = true;
-        t.Cor = new Color(0.92f, 0.9f, 0.88f, 1f);
-        UIFabrica.Posicionar(t.rectTransform, new Vector2(0f, 250f), new Vector2(1200f, 120f));
+        t.Cor = new Color(0.9f, 0.88f, 0.84f, 1f);
+        UIFabrica.Posicionar(t.rectTransform, new Vector2(0f, 250f), new Vector2(1300f, 140f));
+
+        TituloTremido tremido = t.rectTransform.gameObject.AddComponent<TituloTremido>();
+        tremido.titulo = t;
+        tremido.sombra = sombra;
 
         t = UIFabrica.CriarTexto("Subtitulo", painelPrincipal.transform,
             "Colete as 8 páginas e entregue cada uma no seu pilar", 26);
-        t.Cor = new Color(1f, 1f, 1f, 0.6f);
-        UIFabrica.Posicionar(t.rectTransform, new Vector2(0f, 170f), new Vector2(1200f, 50f));
+        t.Cor = new Color(0.95f, 0.3f, 0.3f, 1f);
+        UIFabrica.Posicionar(t.rectTransform, new Vector2(0f, 155f), new Vector2(1200f, 50f));
 
-        UIFabrica.CriarBotao("Jogar", painelPrincipal.transform, new Vector2(0f, 40f), new Vector2(400f, 72f), Jogar, corBotao, 30, out _);
-        UIFabrica.CriarBotao("Árvore de Habilidades", painelPrincipal.transform, new Vector2(0f, -50f), new Vector2(400f, 72f), AbrirArvore, corBotao, 30, out _);
-        UIFabrica.CriarBotao("Sair", painelPrincipal.transform, new Vector2(0f, -140f), new Vector2(400f, 72f), Sair, corBotao, 30, out _);
+        CriarBotaoMenu("Jogar", painelPrincipal.transform, new Vector2(0f, 40f), new Vector2(400f, 72f), Jogar, 30);
+        CriarBotaoMenu("Árvore de Habilidades", painelPrincipal.transform, new Vector2(0f, -50f), new Vector2(400f, 72f), AbrirArvore, 30);
+        CriarBotaoMenu("Sair", painelPrincipal.transform, new Vector2(0f, -140f), new Vector2(400f, 72f), Sair, 30);
 
         t = UIFabrica.CriarTexto("Dica", painelPrincipal.transform,
             "WASD: mover   ·   Mouse: lanterna (botão direito liga/desliga)   ·   E: entregar página   ·   Shift / Q / F: habilidades", 20);
         t.Cor = new Color(1f, 1f, 1f, 0.5f);
         UIFabrica.Posicionar(t.rectTransform, new Vector2(0f, -360f), new Vector2(1400f, 40f));
 
-        // ----- Painel da árvore -----
+        // Painel da árvore
         painelArvore = CriarPainelTelaCheia("Painel Arvore", canvas.transform);
 
-        t = UIFabrica.CriarTexto("Titulo", painelArvore.transform, "ÁRVORE DE HABILIDADES", 46);
+        t = UIFabrica.CriarTexto("Titulo", painelArvore.transform, "ARVORE DE HABILIDADES", 46);
         if (fonteTitulo != null) t.DefinirFonte(fonteTitulo); else t.Negrito = true;
         UIFabrica.Posicionar(t.rectTransform, new Vector2(0f, 405f), new Vector2(1200f, 60f));
 
@@ -394,11 +399,11 @@ public class MenuPrincipal : MonoBehaviour
         textoStatus.Cor = new Color(0.7f, 0.95f, 0.75f, 1f);
         UIFabrica.Posicionar(textoStatus.rectTransform, new Vector2(0f, -356f), new Vector2(1500f, 30f));
 
-        UIFabrica.CriarBotao("Resetar pontos", painelArvore.transform, new Vector2(-300f, -412f), new Vector2(270f, 52f), ResetarArvore, corBotao, 22, out _);
-        UIFabrica.CriarBotao("Mostrar pré-ordem", painelArvore.transform, new Vector2(0f, -412f), new Vector2(270f, 52f), IniciarPreOrdem, corBotao, 22, out _);
-        UIFabrica.CriarBotao("Voltar", painelArvore.transform, new Vector2(300f, -412f), new Vector2(270f, 52f), VoltarAoMenu, corBotao, 22, out _);
+        CriarBotaoMenu("Resetar pontos", painelArvore.transform, new Vector2(-300f, -412f), new Vector2(270f, 52f), ResetarArvore, 22);
+        CriarBotaoMenu("Mostrar pré-ordem", painelArvore.transform, new Vector2(0f, -412f), new Vector2(270f, 52f), IniciarPreOrdem, 22);
+        CriarBotaoMenu("Voltar", painelArvore.transform, new Vector2(300f, -412f), new Vector2(270f, 52f), VoltarAoMenu, 22);
 
-        // ----- Painel de fim de jogo -----
+        // Painel de fim de jogo
         painelFim = CriarPainelTelaCheia("Painel Fim", canvas.transform);
         painelFim.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.88f);
 
@@ -409,7 +414,32 @@ public class MenuPrincipal : MonoBehaviour
         mensagemFim = UIFabrica.CriarTexto("Mensagem", painelFim.transform, "", 30);
         UIFabrica.Posicionar(mensagemFim.rectTransform, new Vector2(0f, 10f), new Vector2(1200f, 140f));
 
-        UIFabrica.CriarBotao("Menu principal", painelFim.transform, new Vector2(0f, -150f), new Vector2(360f, 70f), VoltarAoMenuPrincipal, corBotao, 28, out _);
+        CriarBotaoMenu("Menu principal", painelFim.transform, new Vector2(0f, -150f), new Vector2(360f, 70f), VoltarAoMenuPrincipal, 28);
+
+        // Chiado, vinheta e o rosto do Kowa no fundo das telas
+        FundoMenu.Criar(painelPrincipal.transform, true);
+        FundoMenu.Criar(painelArvore.transform, false);
+        FundoMenu.Criar(painelFim.transform, true);
+    }
+
+    // Botão escuro com borda clara, que fica vermelho ao passar o mouse
+    void CriarBotaoMenu(string rotulo, Transform pai, Vector2 posicao, Vector2 tamanho,
+                        UnityEngine.Events.UnityAction acao, int tamanhoFonte)
+    {
+        Button b = UIFabrica.CriarBotao(rotulo, pai, posicao, tamanho, acao, Color.white, tamanhoFonte, out TextoUI texto);
+        texto.Cor = new Color(0.9f, 0.88f, 0.84f, 1f);
+
+        ColorBlock cores = b.colors;
+        cores.normalColor = new Color(0.07f, 0.07f, 0.09f, 0.85f);
+        cores.highlightedColor = new Color(0.45f, 0.06f, 0.06f, 0.95f);
+        cores.pressedColor = new Color(0.7f, 0.1f, 0.1f, 1f);
+        cores.selectedColor = cores.normalColor;
+        cores.fadeDuration = 0.08f;
+        b.colors = cores;
+
+        Outline borda = b.gameObject.AddComponent<Outline>();
+        borda.effectColor = new Color(0.6f, 0.08f, 0.08f, 0.9f);
+        borda.effectDistance = new Vector2(2f, -2f);
     }
 
     // Distribui os nós: cada folha ganha uma coluna, cada pai fica centralizado

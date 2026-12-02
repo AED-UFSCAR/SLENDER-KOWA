@@ -80,8 +80,7 @@ public class ControleLanterna : MonoBehaviour
         expandidaAte = Time.time + duracao;
     }
 
-    // ---------- Bateria ----------
-
+    // Bateria
     void GastarBateria()
     {
         if (!TemLuz) return;
@@ -150,8 +149,7 @@ public class ControleLanterna : MonoBehaviour
         luz.intensity = intensidade;
     }
 
-    // ---------- HUD da bateria (canto superior esquerdo) ----------
-
+    // HUD da bateria (canto superior esquerdo)
     void MontarHudBateria()
     {
         Canvas canvas = UIFabrica.CriarCanvas("Canvas Bateria", null, 100, new Vector2(1600f, 900f));

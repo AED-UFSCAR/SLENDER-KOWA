@@ -25,20 +25,29 @@ public class Kowa : MonoBehaviour, IAtordoavel
     private float paradoAte = 0f;   // atordoado ou esperando após teleporte
     private bool atordoado = false;
 
+    [Header("Aparência")]
+    public float larguraRosto = 3f;     // largura do rosto no mapa, em unidades
+    private Vector2 ultimaPosicao;
+    private float tempoPreso, contornarAte;
+    private Sprite spriteNormal;
+    private Sprite spriteAtordoado;
+
     // Cria um Kowa com um sprite simples gerado por código
     public static Kowa Criar()
     {
         GameObject go = new GameObject("Kowa");
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = GerarSprite();
-        sr.sortingOrder = 50;
+        sr.sortingOrder = 10000; // flutua por cima de tudo
 
+        // Corpo dinâmico: assim ele bate nas árvores, pilares e na borda do mapa
         Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
-        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.bodyType = RigidbodyType2D.Dynamic;
         rb.gravityScale = 0f;
+        rb.freezeRotation = true;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
 
         CircleCollider2D col = go.AddComponent<CircleCollider2D>();
-        col.isTrigger = true;
         col.radius = 0.4f;
 
         return go.AddComponent<Kowa>();
@@ -48,12 +57,18 @@ public class Kowa : MonoBehaviour, IAtordoavel
     {
         rb = GetComponent<Rigidbody2D>();
         sr = GetComponent<SpriteRenderer>();
+        UsarSpritesDoKowa();
 
-        PlayerController pc = FindFirstObjectByType<PlayerController>();
+        PlayerController pc = FindAnyObjectByType<PlayerController>();
         if (pc != null)
         {
             jogador = pc.transform;
             coletor = pc.GetComponent<ColetorDePaginas>();
+
+            // Não colide com o jogador: quem decide se pegou é a distância
+            foreach (Collider2D meu in GetComponents<Collider2D>())
+                foreach (Collider2D dele in pc.GetComponentsInChildren<Collider2D>())
+                    Physics2D.IgnoreCollision(meu, dele);
         }
 
         // Efeito de estática/chiado que cresce quando o Kowa se aproxima
@@ -68,18 +83,37 @@ public class Kowa : MonoBehaviour, IAtordoavel
     {
         if (jogador == null) return;
 
-        if (Time.time < paradoAte) return;
+        if (Time.time < paradoAte || Trapaca.KowaCongelado) // código 0413 congela o Kowa
+        {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
         if (atordoado)
         {
             atordoado = false;
-            if (sr != null) sr.color = Color.white;
+            if (sr != null)
+            {
+                sr.color = Color.white;
+                if (spriteNormal != null) sr.sprite = spriteNormal;
+            }
         }
 
         float vel = velocidade + aumentoPorPilar * ContarPilaresConcluidos();
-        Vector2 novaPos = Vector2.MoveTowards(rb.position, jogador.position, vel * Time.fixedDeltaTime);
-        rb.MovePosition(novaPos);
+        Vector2 direcao = ((Vector2)jogador.position - rb.position).normalized;
 
-        if (Vector2.Distance(novaPos, jogador.position) <= distanciaParaPegar)
+        // Se ficou preso numa árvore, contorna de lado por um instante
+        if (Vector2.Distance(rb.position, ultimaPosicao) < vel * Time.fixedDeltaTime * 0.3f) tempoPreso += Time.fixedDeltaTime;
+        else tempoPreso = 0f;
+        ultimaPosicao = rb.position;
+        if (tempoPreso > 0.4f) { contornarAte = Time.time + 0.6f; tempoPreso = 0f; }
+        if (Time.time < contornarAte) direcao = (direcao + new Vector2(-direcao.y, direcao.x) * 1.5f).normalized;
+
+        rb.linearVelocity = direcao * vel;
+
+        // Vira o rosto para o lado em que está indo
+        if (sr != null && Mathf.Abs(direcao.x) > 0.1f) sr.flipX = direcao.x < 0f;
+
+        if (Vector2.Distance(rb.position, jogador.position) <= distanciaParaPegar)
         {
             PegarJogador();
         }
@@ -93,8 +127,13 @@ public class Kowa : MonoBehaviour, IAtordoavel
         if (pilha == null || pilha.EstaVazia())
         {
             Debug.Log("[DERROTA] O Kowa pegou o jogador sem páginas!");
-            if (MenuPrincipal.Instancia != null)
-                MenuPrincipal.Instancia.MostrarFimDeJogo(false, "O Kowa te pegou sem nenhuma página.");
+            // Primeiro o susto, depois a tela de derrota
+            Jumpscare.Tocar(() =>
+            {
+                if (MenuPrincipal.Instancia != null)
+                    MenuPrincipal.Instancia.MostrarFimDeJogo(false, "O Kowa te pegou sem nenhuma página.");
+            });
+            rb.linearVelocity = Vector2.zero;
             enabled = false;
             return;
         }
@@ -132,10 +171,28 @@ public class Kowa : MonoBehaviour, IAtordoavel
         if (rb != null) rb.position = melhor;
     }
 
+    // Troca o boneco gerado por código pelo rosto (Assets/Resources/Sprites/Kowa)
+    void UsarSpritesDoKowa()
+    {
+        spriteNormal = Resources.Load<Sprite>("Sprites/Kowa/kowa");
+        spriteAtordoado = Resources.Load<Sprite>("Sprites/Kowa/kowa_atordoado");
+        if (spriteNormal == null || sr == null) return;
+
+        sr.sprite = spriteNormal;
+        float escala = larguraRosto / spriteNormal.bounds.size.x;
+        transform.localScale = Vector3.one * escala;
+
+        Sombra.Adicionar(gameObject, spriteNormal, 0.4f); // sombra do rosto no chão
+
+        // Mantém o tamanho do collider no mundo mesmo com a escala nova
+        CircleCollider2D col = GetComponent<CircleCollider2D>();
+        if (col != null) col.radius = (larguraRosto * 0.2f) / escala;
+    }
+
     int ContarPilaresConcluidos()
     {
         int n = 0;
-        foreach (Pilar p in FindObjectsByType<Pilar>(FindObjectsSortMode.None))
+        foreach (Pilar p in FindObjectsByType<Pilar>())
         {
             if (p.pilarConcluido) n++;
         }
@@ -147,7 +204,12 @@ public class Kowa : MonoBehaviour, IAtordoavel
     {
         paradoAte = Mathf.Max(paradoAte, Time.time + duracao);
         atordoado = true;
-        if (sr != null) sr.color = new Color(0.5f, 0.5f, 1f, 1f);
+        Sons.Atordoar();
+        if (sr != null)
+        {
+            if (spriteAtordoado != null) sr.sprite = spriteAtordoado;
+            else sr.color = new Color(0.5f, 0.5f, 1f, 1f);
+        }
         Debug.Log($"[KOWA] Atordoado por {duracao}s!");
     }
 

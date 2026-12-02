@@ -15,7 +15,8 @@ public class ItemBateria : MonoBehaviour
 
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = ObterSprite();
-        sr.sortingOrder = 5;
+        if (sr.sprite.pixelsPerUnit >= 32f) go.transform.localScale = Vector3.one * 1.4f; // sprite novo (16x16) é menor
+        sr.sortingOrder = -10000; // no chão, atrás das árvores
 
         CircleCollider2D col = go.AddComponent<CircleCollider2D>();
         col.isTrigger = true;
@@ -24,22 +25,31 @@ public class ItemBateria : MonoBehaviour
         return go.AddComponent<ItemBateria>();
     }
 
+    private bool coletada = false;
+
     private void OnTriggerEnter2D(Collider2D outro)
     {
-        if (outro.GetComponentInParent<PlayerController>() == null) return;
+        // O jogador tem duas colisões (pés e corpo): só a primeira que encostar conta
+        if (coletada || !enabled || outro.GetComponentInParent<PlayerController>() == null) return;
 
         ControleLanterna lanterna = outro.GetComponentInParent<PlayerController>().GetComponentInChildren<ControleLanterna>();
-        if (lanterna == null) lanterna = FindFirstObjectByType<ControleLanterna>();
+        if (lanterna == null) lanterna = FindAnyObjectByType<ControleLanterna>();
         if (lanterna == null) return;
 
+        coletada = true;
         lanterna.Recarregar(recarga);
+        Sons.Pilha();
         Debug.Log($"[PILHA] Lanterna recarregada (+{recarga}%). Bateria: {lanterna.Bateria:0}%");
         Destroy(gameObject);
     }
 
-    // Pilha amarela com o polo cinza (8x14 pixels)
+    // Sprite da pilha (Assets/Resources/Sprites/Itens/pilha.png).
+    // Se não existir, desenha uma pilha amarela com o polo cinza (8x14 pixels).
     static Sprite ObterSprite()
     {
+        if (spriteCache != null) return spriteCache;
+
+        spriteCache = Resources.Load<Sprite>("Sprites/Itens/pilha");
         if (spriteCache != null) return spriteCache;
 
         const int w = 8, h = 14;

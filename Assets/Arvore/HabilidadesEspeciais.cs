@@ -9,8 +9,8 @@ public class HabilidadesEspeciais : MonoBehaviour
 {
     [Header("Dash  [Shift]")]
     public float dashRecarga = 4f;
-    public float dashDuracao = 0.18f;
-    public float dashMultiplicador = 4f;
+    public float dashDuracao = 0.15f;
+    public float dashMultiplicador = 3f; // menor depois que a câmera ficou mais próxima
 
     [Header("Flash atordoante  [Q]")]
     public float flashRecarga = 10f;
@@ -42,7 +42,7 @@ public class HabilidadesEspeciais : MonoBehaviour
     {
         jogador = GetComponent<PlayerController>();
         lanterna = GetComponentInChildren<ControleLanterna>();
-        if (lanterna == null) lanterna = FindFirstObjectByType<ControleLanterna>();
+        if (lanterna == null) lanterna = FindAnyObjectByType<ControleLanterna>();
 
         Registrar(ArvoreHabilidades.DASH, "Dash", KeyCode.LeftShift, dashRecarga, UsarDash);
         Registrar(ArvoreHabilidades.ATORDOAR, "Flash", KeyCode.Q, flashRecarga, UsarFlash);
@@ -70,8 +70,7 @@ public class HabilidadesEspeciais : MonoBehaviour
         }
     }
 
-    // ---------- Efeitos ----------
-
+    // Efeitos
     bool UsarDash()
     {
         if (jogador == null) return false;
@@ -111,8 +110,7 @@ public class HabilidadesEspeciais : MonoBehaviour
         return true;
     }
 
-    // ---------- HUD de recarga (canto inferior direito) ----------
-
+    // HUD de recarga (canto inferior direito)
     void MontarHud()
     {
         if (habilidades.Count == 0) return;

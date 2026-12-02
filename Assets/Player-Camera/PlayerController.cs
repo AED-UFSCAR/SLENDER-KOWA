@@ -28,6 +28,11 @@ public class PlayerController : MonoBehaviour
         {
             gameObject.AddComponent<HabilidadesEspeciais>();
         }
+
+        if (GetComponent<AnimacaoJogador>() == null)
+        {
+            gameObject.AddComponent<AnimacaoJogador>();
+        }
     }
 
     void Update()
